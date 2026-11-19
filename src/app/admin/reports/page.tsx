@@ -6,6 +6,8 @@ import { STATUS_LABEL } from "@/lib/status";
 import { Card, CardHeader, PageHeader, Stat, Stats, Button, Input, Empty } from "@/components/ui";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 
+export const metadata = { title: "Reports" };
+
 export const dynamic = "force-dynamic";
 
 /** Ink: teal for states that mean in, ink for in progress, greys for the ones that ended */

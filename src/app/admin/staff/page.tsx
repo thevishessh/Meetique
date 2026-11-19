@@ -3,6 +3,8 @@ import { requirePageUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { StaffManager, StaffImport } from "./staff-manager";
 
+export const metadata = { title: "Staff" };
+
 export const dynamic = "force-dynamic";
 
 export default async function StaffPage() {

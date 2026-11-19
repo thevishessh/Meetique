@@ -3,6 +3,8 @@ import { requirePageUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { DepartmentsManager } from "./departments-manager";
 
+export const metadata = { title: "Departments" };
+
 export const dynamic = "force-dynamic";
 
 export default async function DepartmentsPage() {

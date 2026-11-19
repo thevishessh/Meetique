@@ -7,6 +7,8 @@ import BookingWizard from "./booking-wizard";
 import { getUser } from "@/lib/auth";
 import { PUBLIC_BOOKING } from "@/lib/config";
 
+export const metadata = { title: "Book a meeting" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OfficerBooking({ params }: { params: Promise<{ slug: string; officerId: string }> }) {
@@ -25,7 +27,7 @@ export default async function OfficerBooking({ params }: { params: Promise<{ slu
     <div>
       <Link href={`/o/${slug}`} className="link text-sm">All officers</Link>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <div className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-ink">
+        <div className="grid h-14 w-14 place-items-center rounded-full bg-paper-3 text-lg font-semibold text-ink">
           {officer.user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
         </div>
         <div>

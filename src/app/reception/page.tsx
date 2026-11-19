@@ -9,6 +9,8 @@ import { Card, CardHeader, PageHeader, Stat, Stats } from "@/components/ui";
 import { Scanner } from "./scanner";
 import { WalkIn } from "./walk-in";
 
+export const metadata = { title: "Reception desk" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Reception({ searchParams }: { searchParams: Promise<{ officer?: string }> }) {
@@ -44,7 +46,7 @@ export default async function Reception({ searchParams }: { searchParams: Promis
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Scanner />
+        <Scanner example={`${user.org.shortCode}-${today.slice(0, 4)}-000124`} />
         <WalkIn officers={officers.map((o) => ({ id: o.id, name: `${o.user.name}, ${o.designation}` }))} today={today} fields={org} defaultOfficerId={scope ?? undefined} />
       </div>
 

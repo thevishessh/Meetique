@@ -5,6 +5,8 @@ import { Empty } from "@/components/ui";
 import { getUser } from "@/lib/auth";
 import { PUBLIC_BOOKING } from "@/lib/config";
 
+export const metadata = { title: "Book a meeting" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OrgPortal({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ d?: string }> }) {
@@ -64,7 +66,7 @@ export default async function OrgPortal({ params, searchParams }: { params: Prom
         <ul className="ruled">
           {shown.map((o) => (
             <li key={o.id}>
-              <Link href={`/o/${slug}/${o.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto]">
+              <Link href={`/o/${slug}/${o.id}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_13rem]">
                 <span className="min-w-0">
                   <span className="block font-semibold text-ink">{o.user.name}</span>
                   <span className="block text-sm text-muted">{o.designation}{o.department ? `, ${o.department.name}` : ""}</span>
@@ -73,7 +75,7 @@ export default async function OrgPortal({ params, searchParams }: { params: Prom
                   {o.slotDurationMin === o.maxDurationMin ? `${o.slotDurationMin} min meetings` : `${o.slotDurationMin} to ${o.maxDurationMin} min meetings`}
                   {o.location ? <span className="block text-muted">{o.location}</span> : null}
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex items-center justify-end gap-3">
                   {o.requiresApproval && <span className="tag tag--wait">Needs approval</span>}
                   <span className="btn btn--sm group-hover:border-ink">Book</span>
                 </span>

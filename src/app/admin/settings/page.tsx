@@ -4,6 +4,8 @@ import { TIMEZONES } from "@/lib/config";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { SettingsForm } from "./settings-form";
 
+export const metadata = { title: "Settings" };
+
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {

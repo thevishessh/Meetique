@@ -122,7 +122,7 @@ describe("API over HTTP", () => {
     const known = await c.call("/api/auth/forgot", { body: { email: email("reset") } });
     const unknown = await c.call("/api/auth/forgot", { body: { email: email("nobody") } });
     assert.equal(known.json.message, unknown.json.message);
-    if (!known.json.devLink) return t.skip("email is configured, so the link is not returned");
+    if (!known.json.devLink) return t.skip("reset links are not returned here (email sends them, or DEV_SHOW_RESET_LINK is off)");
     const token = String(known.json.devLink).split("/reset-password/")[1];
     assert.equal((await c.call("/api/auth/reset", { body: { token, password: "Reset@2026" } })).status, 200);
     assert.equal((await c.call("/api/auth/reset", { body: { token, password: "Again@2026" } })).status, 400);

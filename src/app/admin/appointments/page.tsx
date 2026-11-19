@@ -7,6 +7,8 @@ import { DateNav, FilterSelect } from "@/components/date-nav";
 import { Card, PageHeader } from "@/components/ui";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 
+export const metadata = { title: "Appointments" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AdminAppointments({ searchParams }: { searchParams: Promise<{ date?: string; officer?: string; status?: string }> }) {

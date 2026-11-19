@@ -7,7 +7,7 @@ import { Button, Card, CardHeader, Input, cx } from "@/components/ui";
 
 type Result = { ok: boolean; title: string; lines: string[] };
 
-export function Scanner() {
+export function Scanner({ example = "CUU-2026-000124" }: { example?: string }) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -97,7 +97,7 @@ export function Scanner() {
             if (manual.trim()) void submit(manual.trim());
           }}
         >
-          <Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Token number, e.g. ABC-2026-000124" className="token-no uppercase" />
+          <Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={`Token number, e.g. ${example}`} className="token-no uppercase placeholder:normal-case" />
           <Button className="shrink-0 whitespace-nowrap" disabled={busy || !manual.trim()}>{busy ? "…" : "Check in"}</Button>
         </form>
         {result && (

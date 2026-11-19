@@ -1,0 +1,6 @@
+# Never upload local secrets or working files to Vercel
+.env*
+.hallmark
+.next
+node_modules
+src/generated

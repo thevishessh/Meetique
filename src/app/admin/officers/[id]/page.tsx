@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/ui";
 import { OfficerProfileForm } from "./profile-form";
 import { PaManager } from "./pa-manager";
 
+export const metadata = { title: "Officer" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OfficerDetail({ params }: { params: Promise<{ id: string }> }) {

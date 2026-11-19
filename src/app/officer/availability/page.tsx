@@ -4,6 +4,8 @@ import { AvailabilityEditor } from "@/components/availability-editor";
 import { PageHeader } from "@/components/ui";
 import Link from "next/link";
 
+export const metadata = { title: "My availability" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OfficerAvailability() {

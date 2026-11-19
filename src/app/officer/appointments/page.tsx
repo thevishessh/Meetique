@@ -5,6 +5,8 @@ import { AppointmentTable, apptInclude } from "@/components/appointment-table";
 import { DateNav } from "@/components/date-nav";
 import { Card, PageHeader } from "@/components/ui";
 
+export const metadata = { title: "My appointments" };
+
 export const dynamic = "force-dynamic";
 
 export default async function OfficerAppointments({ searchParams }: { searchParams: Promise<{ date?: string }> }) {

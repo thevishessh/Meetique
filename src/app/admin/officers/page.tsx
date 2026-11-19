@@ -4,6 +4,8 @@ import { requirePageUser } from "@/lib/auth";
 import { Badge, Card, CardHeader, Empty, PageHeader } from "@/components/ui";
 import { CreateOfficerForm } from "./create-officer-form";
 
+export const metadata = { title: "Officers" };
+
 export const dynamic = "force-dynamic";
 const WD = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -27,18 +29,20 @@ export default async function OfficersPage() {
           <ul className="divide-y divide-rule">
             {officers.map((o) => (
               <li key={o.id}>
-                <Link href={`/admin/officers/${o.id}`} className="flex flex-wrap items-center gap-4 px-5 py-4 hover:bg-paper-2">
-                  <div className="grid h-10 w-10 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-ink">{o.user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium text-ink">{o.user.name} <span className="font-normal text-muted">· {o.designation}</span></div>
-                    <div className="text-xs text-muted">{o.department?.name ?? "No department"}, {o.user.email}{o.user.employeeId ? `, L Code ${o.user.employeeId}` : ", no L Code yet"}</div>
+                <Link href={`/admin/officers/${o.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 hover:bg-paper-2 lg:grid-cols-[auto_minmax(0,1fr)_12rem_17rem_auto]">
+                  <div className="grid h-10 w-10 place-items-center rounded-full bg-paper-3 text-sm font-semibold text-ink">{o.user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}</div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ink">{o.user.name}<span className="font-normal text-muted">, {o.designation}</span></div>
+                    <div className="text-sm text-muted">{o.department?.name ?? "No department"}, {o.user.email}{o.user.employeeId ? `, L Code ${o.user.employeeId}` : ", no L Code yet"}</div>
                   </div>
-                  <div className="text-xs text-muted">{o.workingHours.length ? o.workingHours.map((h) => WD[h.weekday]).join(", ") : "No hours set"}; {o.slotDurationMin} min slots</div>
-                  {o.assistants.length > 0 && <Badge tone="slate">PA: {o.assistants.map((a) => a.name).join(", ")}</Badge>}
-                  {o.canSummon && <Badge tone="rose">Can call meetings</Badge>}
-                  {o.requiresApproval && <Badge tone="amber">Approves bookings</Badge>}
-                  {!o.user.isActive ? <Badge tone="rose">Deactivated</Badge> : o.isBookable ? <Badge tone="green">Bookable</Badge> : <Badge tone="amber">Paused</Badge>}
-                  <span className="text-sm font-semibold text-ink underline decoration-rule underline-offset-4">Manage</span>
+                  <div className="hidden text-sm text-muted lg:block">{o.workingHours.length ? o.workingHours.map((h) => WD[h.weekday]).join(", ") : "No hours set"}<span className="block">{o.slotDurationMin} min slots</span></div>
+                  <div className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:justify-end">
+                    {o.assistants.length > 0 && <Badge tone="slate">PA: {o.assistants.map((a) => a.name).join(", ")}</Badge>}
+                    {o.canSummon && <Badge tone="rose">Can call meetings</Badge>}
+                    {o.requiresApproval && <Badge tone="amber">Approves bookings</Badge>}
+                    {!o.user.isActive ? <Badge tone="rose">Deactivated</Badge> : o.isBookable ? <Badge tone="green">Bookable</Badge> : <Badge tone="amber">Paused</Badge>}
+                  </div>
+                  <span className="row-start-1 col-start-3 text-sm font-semibold text-ink underline decoration-rule underline-offset-4 lg:col-start-5">Manage</span>
                 </Link>
               </li>
             ))}

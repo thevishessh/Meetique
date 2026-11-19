@@ -9,6 +9,8 @@ import { NotesEditor } from "@/components/notes-editor";
 import { AutoRefresh } from "@/components/nav-client";
 import { Badge, Card, CardHeader, Empty, PageHeader, Stat, Stats, StatusBadge } from "@/components/ui";
 
+export const metadata = { title: "My queue" };
+
 export const dynamic = "force-dynamic";
 
 type Row = ApptRow & { notes: string | null };
@@ -35,31 +37,34 @@ export default async function OfficerQueue() {
   const upcoming = rows.filter((r) => r.status === "BOOKED");
   const done = rows.filter((r) => ["COMPLETED", "CANCELLED", "NO_SHOW", "DECLINED"].includes(r.status));
 
+  /** One queue row: name and state on top, details, then the actions on their own line so nothing is squeezed */
   const Item = ({ r, big, notes, showDate }: { r: Row; big?: boolean; notes?: boolean; showDate?: boolean }) => (
-    <li className={`flex flex-wrap items-start justify-between gap-3 px-5 ${big ? "py-5" : "py-3"}`}>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <li className={`space-y-2 px-5 ${big ? "py-5" : "py-4"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={`font-semibold text-ink ${big ? "text-lg" : ""}`}>{r.visitor.name}</span>
-          {r.tokens[0] && <Link href={`/t/${r.tokens[0].qrSecret}`} className="token-no text-xs text-ink hover:underline">{r.tokens[0].tokenNumber}</Link>}
+          {r.tokens[0] && <Link href={`/t/${r.tokens[0].qrSecret}`} className="link token-no text-xs">{r.tokens[0].tokenNumber}</Link>}
+        </div>
+        <StatusBadge status={r.status} />
+      </div>
+      <div className="text-sm text-muted">
+        {showDate && localDateOf(r.startAt, tz) !== today ? `${fmtDate(r.startAt, tz)}, ` : ""}
+        <span className="num">{fmtRange(r.startAt, r.endAt, tz)}</span> ({Math.round((r.endAt.getTime() - r.startAt.getTime()) / 60000)} min)
+        {r.visitor.user?.jobTitle ? `, ${r.visitor.user.jobTitle}` : ""}
+        {r.visitor.user?.employeeId ? `, L Code ${r.visitor.user.employeeId}` : r.referenceNo ? `, L Code ${r.referenceNo}` : ""}
+        {r.visitor.phone ? `, ${r.visitor.phone}` : ""}
+      </div>
+      {(r.source === "WALK_IN" || r.kind === "IMMEDIATE") && (
+        <div className="flex flex-wrap gap-1">
           {r.source === "WALK_IN" && <Badge tone="amber">Walk-in</Badge>}
           {r.kind === "IMMEDIATE" && <Badge tone="rose">Immediate</Badge>}
           <ResponseBadge r={r} />
         </div>
-        <div className="text-sm text-muted">
-          {showDate && localDateOf(r.startAt, tz) !== today ? `${fmtDate(r.startAt, tz)}, ` : ""}
-          {fmtRange(r.startAt, r.endAt, tz)} ({Math.round((r.endAt.getTime() - r.startAt.getTime()) / 60000)} min)
-          {r.visitor.user?.jobTitle ? `, ${r.visitor.user.jobTitle}` : ""}
-          {r.visitor.user?.employeeId ? `, L Code ${r.visitor.user.employeeId}` : r.referenceNo ? `, L Code ${r.referenceNo}` : ""}
-          {r.visitor.phone ? `, ${r.visitor.phone}` : ""}
-        </div>
-        {r.purpose && <div className="mt-1 text-sm text-ink-2">“{r.purpose}”</div>}
-        {r.notes && <div className="mt-1 whitespace-pre-line rounded-md bg-paper-2 px-3 py-2 text-xs text-ink-2"><b>Notes:</b> {r.notes}</div>}
-        {notes && <div className="mt-1"><NotesEditor id={r.id} initial={r.notes} /></div>}
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <StatusBadge status={r.status} />
-        <StatusActions id={r.id} actions={nextActions(r.status, "OFFICER")} size={big ? "md" : "sm"} />
-      </div>
+      )}
+      {r.purpose && <div className="text-sm text-ink-2">“{r.purpose}”</div>}
+      {r.notes && <div className="whitespace-pre-line rounded-[10px] bg-paper-2 px-3 py-2 text-sm text-ink-2"><b>Notes:</b> {r.notes}</div>}
+      {notes && <NotesEditor id={r.id} initial={r.notes} />}
+      <StatusActions id={r.id} actions={nextActions(r.status, "OFFICER")} size={big ? "md" : "sm"} />
     </li>
   );
 

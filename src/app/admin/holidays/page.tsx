@@ -5,6 +5,8 @@ import { todayIn } from "@/lib/time";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { HolidaysManager } from "./holidays-manager";
 
+export const metadata = { title: "Holidays" };
+
 export const dynamic = "force-dynamic";
 
 export default async function HolidaysPage() {

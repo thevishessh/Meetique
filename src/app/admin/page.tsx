@@ -9,6 +9,8 @@ import { Card, CardHeader, PageHeader, Stat, Stats, Alert, ButtonLink } from "@/
 import { CopyButton } from "@/components/copy-button";
 import { AutoRefresh } from "@/components/nav-client";
 
+export const metadata = { title: "Overview" };
+
 export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {

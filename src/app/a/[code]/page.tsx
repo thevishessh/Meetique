@@ -48,7 +48,7 @@ export default async function AppointmentSlip({ params, searchParams }: { params
     <div className="min-h-screen px-4 py-8">
       <div className="mx-auto max-w-lg">
         <div className="no-print mb-6 flex items-center justify-between">
-          <Link href={`/o/${a.organization.slug}`} className="link text-sm">Back to {a.organization.name}</Link>
+          {PUBLIC_BOOKING ? <Link href={`/o/${a.organization.slug}`} className="link text-sm">Back to {a.organization.name}</Link> : <Link href="/me" className="link text-sm">Back to my meetings</Link>}
           <Logo className="text-sm [&>span:first-child]:h-6 [&>span:first-child]:w-6" />
         </div>
 
