@@ -9,7 +9,7 @@ import { Card, CardHeader, PageHeader, Stat, Stats, Alert, ButtonLink } from "@/
 import { CopyButton } from "@/components/copy-button";
 import { AutoRefresh } from "@/components/nav-client";
 
-export const metadata = { title: "Overview" };
+export const metadata = { title: "Today" };
 
 export const dynamic = "force-dynamic";
 

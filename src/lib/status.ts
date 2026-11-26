@@ -7,14 +7,14 @@ export const ACTIVE_STATUSES: AppointmentStatus[] = ["PENDING", "BOOKED", "CHECK
 export const INVALID_FOR_ENTRY: AppointmentStatus[] = ["PENDING", "CANCELLED", "NO_SHOW", "DECLINED"];
 
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
-  PENDING: "Awaiting approval",
-  BOOKED: "Booked",
-  CHECKED_IN: "Checked-in",
-  WAITING: "Waiting",
-  IN_PROGRESS: "In Progress",
-  COMPLETED: "Completed",
+  PENDING: "Waiting for approval",
+  BOOKED: "Confirmed",
+  CHECKED_IN: "Arrived",
+  WAITING: "Waiting outside",
+  IN_PROGRESS: "In meeting",
+  COMPLETED: "Done",
   CANCELLED: "Cancelled",
-  NO_SHOW: "No Show",
+  NO_SHOW: "Didn't come",
   DECLINED: "Declined",
 };
 

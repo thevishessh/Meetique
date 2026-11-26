@@ -37,12 +37,11 @@ export default function BookingWizard({
   const endLabel = slot ? DateTime.fromISO(slot.start).plus({ minutes: length }).toFormat("h:mm a") : "";
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_18rem]">
+    <div className="mt-8">
       <Card className="min-w-0 p-5 sm:p-6">
         {step === 1 ? (
           <>
-            <h2 className="font-semibold">1. Choose length, date & time</h2>
-            <p className="mb-4 text-sm text-muted">Need more time? Pick a longer meeting. Only the times where the whole meeting fits are shown.</p>
+            <h2 className="mb-4 text-section text-ink">Step 1: Pick a day and time</h2>
             <SlotPicker
               key={pickerKey}
               officerId={officerId}
@@ -51,7 +50,15 @@ export default function BookingWizard({
               duration={length}
               onDuration={setLength}
               value={slot?.start ?? null}
-              onChange={(start, label, date) => setSlot(start ? { start, label: label!, date: date! } : null)}
+              onChange={(start, label, date) => {
+                setSlot(start ? { start, label: label!, date: date! } : null);
+                // Picking a time is the choice: go straight to confirming
+                if (start) {
+                  setErr(null);
+                  setStep(2);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
             />
           </>
         ) : (
@@ -78,22 +85,26 @@ export default function BookingWizard({
             }}
             className="space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">{identity ? "2. Confirm meeting" : "2. Your details"}</h2>
-              <button type="button" className="text-sm text-ink hover:underline" onClick={() => setStep(1)}>Change the time</button>
-            </div>
+            <h2 className="text-section text-ink">Step 2: {identity ? "Confirm" : "Your details"}</h2>
+            {slot && (
+              <div className="well flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div>
+                  <div className="text-lg font-semibold text-ink">{DateTime.fromISO(slot.date).toFormat("cccc, d LLLL")}</div>
+                  <div className="text-md text-ink-2">{slot.label} to {endLabel} ({length} min)</div>
+                </div>
+                <button type="button" className="link text-sm" onClick={() => setStep(1)}>Change time</button>
+              </div>
+            )}
             {err && <Alert>{err}</Alert>}
             {identity ? (
               <div className="space-y-4">
-                <div className="rounded-lg bg-paper-2 px-4 py-3 text-sm">
-                  Booking as <b>{identity.name}</b> <span className="text-muted">({identity.email}{identity.lCode ? `, L Code ${identity.lCode}` : ""})</span>
-                </div>
+                <p className="text-sm text-muted">Booking as {identity.name}{identity.lCode ? ` (${identity.lCode})` : ""}</p>
                 {!identity.lCode && (
                   <Field label="Your L Code" hint="Compulsory. Saved to your profile, asked only once.">
                     <Input name="lCode" required pattern="[A-Za-z0-9][A-Za-z0-9-]{1,19}" placeholder="e.g. L12345" className="uppercase" />
                   </Field>
                 )}
-                <Field label="Agenda / purpose of meeting"><Textarea name="purpose" rows={3} maxLength={300} required placeholder="e.g. Discuss lab equipment budget" /></Field>
+                <Field label="What is the meeting about?"><Textarea name="purpose" rows={2} maxLength={300} required placeholder="e.g. Lab equipment budget" /></Field>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -104,28 +115,12 @@ export default function BookingWizard({
                 <Field label="Purpose of visit" className="sm:col-span-2"><Textarea name="purpose" rows={3} maxLength={300} placeholder="e.g. Transcript verification" /></Field>
               </div>
             )}
-            {requiresApproval && <Alert tone="amber">This officer approves meetings personally. Your request will show as <b>Awaiting approval</b> until they accept it. You’ll get an alert either way.</Alert>}
-            <Button size="lg" className="w-full" disabled={busy}>{busy ? "Confirming…" : requiresApproval ? "Send meeting request" : "Confirm booking"}</Button>
+            {requiresApproval && <p className="text-sm text-ink-2">This office approves each request. You’ll get an alert when they reply.</p>}
+            <Button size="lg" className="w-full" disabled={busy}>{busy ? "Please wait…" : requiresApproval ? "Send request" : "Book this meeting"}</Button>
           </form>
         )}
         {step === 1 && err && <div className="mt-4"><Alert>{err}</Alert></div>}
       </Card>
-
-      <div className="lg:sticky lg:top-6 lg:self-start">
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-ink-2">Your selection</h3>
-          {slot ? (
-            <div className="mt-3">
-              <div className="text-lg font-semibold">{slot.label} to {endLabel}</div>
-              <div className="text-sm text-ink-2">{DateTime.fromISO(slot.date).toFormat("cccc, d LLLL yyyy")}</div>
-              <div className="text-xs text-muted">{length} minutes</div>
-              {step === 1 && <Button className="mt-4 w-full" onClick={() => { setErr(null); setStep(2); }}>Continue</Button>}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-muted">Pick a slot to continue.</p>
-          )}
-        </Card>
-      </div>
     </div>
   );
 }

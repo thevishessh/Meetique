@@ -8,14 +8,14 @@ import { Button, type ButtonProps } from "./ui";
 const LABEL: Partial<Record<AppointmentStatus, string>> = {
   BOOKED: "Approve",
   DECLINED: "Decline",
-  CHECKED_IN: "Check in",
-  WAITING: "Send to waiting",
+  CHECKED_IN: "Mark arrived",
+  WAITING: "Mark waiting",
   IN_PROGRESS: "Start meeting",
-  COMPLETED: "Complete",
-  CANCELLED: "Cancel",
-  NO_SHOW: "No show",
+  COMPLETED: "Finish meeting",
+  CANCELLED: "Cancel meeting",
+  NO_SHOW: "Didn't come",
 };
-/** Quiet rows: the forward step outlined, starting / approving in teal (it means in), stopping steps as ghosts */
+/** The forward step is solid, everything else quiet */
 const VARIANT: Partial<Record<AppointmentStatus, ButtonProps["variant"]>> = {
   BOOKED: "success",
   DECLINED: "ghost",
@@ -26,39 +26,51 @@ const VARIANT: Partial<Record<AppointmentStatus, ButtonProps["variant"]>> = {
   CANCELLED: "ghost",
   NO_SHOW: "ghost",
 };
+const CONFIRM: Partial<Record<AppointmentStatus, string>> = {
+  CANCELLED: "Cancel this meeting? The time will be freed.",
+  DECLINED: "Decline this request? The person will be told.",
+  NO_SHOW: "Mark that this person didn't come?",
+};
 
-export function StatusActions({ id, actions, size = "sm" }: { id: string; actions: AppointmentStatus[]; size?: "sm" | "md" }) {
+/**
+ * Buttons that move a meeting along. `actions` are shown as buttons;
+ * `more` (rarely needed ones) hide behind a small "More" link so each row has one clear next step.
+ */
+export function StatusActions({ id, actions, more = [], size = "sm" }: { id: string; actions: AppointmentStatus[]; more?: AppointmentStatus[]; size?: "sm" | "md" | "lg" }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const run = async (s: AppointmentStatus) => {
+    if (CONFIRM[s] && !confirm(CONFIRM[s])) return;
+    setBusy(s);
+    setErr(null);
+    try {
+      await api(`/api/appointments/${id}/status`, { method: "PATCH", body: { status: s } });
+      router.refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const button = (s: AppointmentStatus, variant = VARIANT[s]) => (
+    <Button key={s} type="button" size={size} variant={variant} disabled={!!busy} onClick={() => run(s)}>
+      {busy === s ? "Saving…" : LABEL[s]}
+    </Button>
+  );
+
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        {actions.map((s) => (
-          <Button
-            key={s}
-            type="button"
-            size={size}
-            variant={VARIANT[s]}
-            disabled={!!busy}
-            onClick={async () => {
-              if (s === "CANCELLED" && !confirm("Cancel this appointment? The slot will be released.")) return;
-              if (s === "DECLINED" && !confirm("Decline this meeting request? The person will be told.")) return;
-              setBusy(s);
-              setErr(null);
-              try {
-                await api(`/api/appointments/${id}/status`, { method: "PATCH", body: { status: s } });
-                router.refresh();
-              } catch (e) {
-                setErr((e as Error).message);
-              } finally {
-                setBusy(null);
-              }
-            }}
-          >
-            {busy === s ? "Saving…" : LABEL[s]}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        {actions.map((s) => button(s))}
+        {more.length > 0 && !open && (
+          <button type="button" className="link px-2 text-sm" onClick={() => setOpen(true)}>
+            More
+          </button>
+        )}
+        {open && more.map((s) => button(s, "ghost"))}
       </div>
       {err && <p role="alert" className="mt-1 text-sm text-error">{err}</p>}
     </div>

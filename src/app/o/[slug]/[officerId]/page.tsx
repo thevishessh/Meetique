@@ -24,8 +24,8 @@ export default async function OfficerBooking({ params }: { params: Promise<{ slu
   const days = await getOpenDays(officer.id, start, Math.min(14, officer.advanceBookingDays + 1));
 
   return (
-    <div>
-      <Link href={`/o/${slug}`} className="link text-sm">All officers</Link>
+    <div className="mx-auto max-w-3xl">
+      <Link href={`/o/${slug}`} className="link text-sm">← Choose another office</Link>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <div className="grid h-14 w-14 place-items-center rounded-full bg-paper-3 text-lg font-semibold text-ink">
           {officer.user.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}

@@ -1,38 +1,34 @@
 import Link from "next/link";
 import type { SessionUser } from "@/lib/auth";
 import { Logo } from "./ui";
-import { NavLinks, LogoutButton } from "./nav-client";
+import { NavLinks, LogoutButton, type NavItem } from "./nav-client";
 import { UrgentAlert } from "./urgent-alert";
 import { NotificationBell } from "./notification-bell";
 import { PushPrompt } from "./push-client";
 
-function navFor(user: SessionUser): { href: string; label: string }[] {
+/** Few tabs, plain words: each role sees only what it uses every day */
+function navFor(user: SessionUser): NavItem[] {
   const book = { href: `/o/${user.org.slug}`, label: "Book a meeting" };
   const mine = { href: "/me", label: "My meetings" };
   switch (user.role) {
     case "ADMIN":
       return [
-        { href: "/admin", label: "Overview" },
-        { href: "/admin/appointments", label: "Appointments" },
-        { href: "/reception", label: "Reception" },
+        { href: "/admin", label: "Today" },
+        { href: "/admin/appointments", label: "All meetings" },
         { href: "/admin/officers", label: "Officers" },
-        { href: "/admin/departments", label: "Departments" },
         { href: "/admin/staff", label: "Staff" },
-        { href: "/admin/holidays", label: "Holidays" },
         { href: "/admin/reports", label: "Reports" },
-        { href: "/admin/settings", label: "Settings" },
+        { href: "/admin/settings", label: "Setup", also: ["/admin/departments", "/admin/holidays", "/reception"] },
       ];
     case "OFFICER":
       return [
-        { href: "/officer", label: "My queue" },
-        { href: "/officer/appointments", label: "Appointments" },
-        ...(user.canSummon ? [{ href: "/officer/summon", label: "Call immediate meeting" }] : []),
-        { href: "/officer/availability", label: "Availability" },
-        mine,
-        book,
+        { href: "/officer", label: "Today", also: ["/me"] },
+        ...(user.canSummon ? [{ href: "/officer/summon", label: "Call someone" }] : []),
+        { href: "/officer/appointments", label: "All meetings" },
+        { href: "/officer/availability", label: "My timings" },
       ];
     case "STAFF":
-      return user.pa ? [mine, book, { href: "/reception", label: `Reception for ${user.pa.officerName}` }] : [mine, book];
+      return user.pa ? [mine, book, { href: "/reception", label: `Desk for ${user.pa.officerName}` }] : [mine, book];
     default:
       return [{ href: "/reception", label: "Reception desk" }];
   }
@@ -58,7 +54,7 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
             <LogoutButton />
           </div>
         </div>
-        <div className="container overflow-x-auto">
+        <div className="container overflow-x-auto [scrollbar-width:none]">
           <NavLinks items={navFor(user)} />
         </div>
       </header>

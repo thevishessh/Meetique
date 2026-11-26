@@ -4,6 +4,7 @@ import { requirePageUser } from "@/lib/auth";
 import { todayIn } from "@/lib/time";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { HolidaysManager } from "./holidays-manager";
+import { SetupTabs } from "@/components/setup-tabs";
 
 export const metadata = { title: "Holidays" };
 
@@ -15,7 +16,8 @@ export default async function HolidaysPage() {
   const rows = await prisma.orgHoliday.findMany({ where: { organizationId: user.organizationId, date: { gte: today } }, orderBy: { date: "asc" } });
   return (
     <div className="space-y-6">
-      <PageHeader title="Holidays" description="University-wide holidays close online booking for every officer. For one officer's leave, use that officer's availability page." />
+      <SetupTabs />
+      <PageHeader title="Holidays" description="No one can book on these days. For one officer's leave, use that officer's timings." />
       <Card>
         <CardHeader title="Upcoming holidays" />
         <HolidaysManager rows={rows.map((h) => ({ id: h.id, name: h.name, label: DateTime.fromISO(h.date).toFormat("ccc, d LLL yyyy") }))} />

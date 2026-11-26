@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { DepartmentsManager } from "./departments-manager";
+import { SetupTabs } from "@/components/setup-tabs";
 
 export const metadata = { title: "Departments" };
 
@@ -16,7 +17,8 @@ export default async function DepartmentsPage() {
   });
   return (
     <div className="space-y-6">
-      <PageHeader title="Departments" description="Visitors pick a department first, then an officer." />
+      <SetupTabs />
+      <PageHeader title="Departments" description="Offices that officers and staff belong to." />
       <Card>
         <CardHeader title={`${deps.length} department${deps.length === 1 ? "" : "s"}`} />
         <DepartmentsManager deps={deps.map((d) => ({ id: d.id, name: d.name, description: d.description, officers: d._count.officers }))} />

@@ -6,6 +6,7 @@ import { AppointmentTable, apptInclude } from "@/components/appointment-table";
 import { FilterSelect } from "@/components/date-nav";
 import { AutoRefresh } from "@/components/nav-client";
 import { Card, CardHeader, PageHeader, Stat, Stats } from "@/components/ui";
+import { SetupTabs } from "@/components/setup-tabs";
 import { Scanner } from "./scanner";
 import { WalkIn } from "./walk-in";
 
@@ -40,9 +41,10 @@ export default async function Reception({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={15} />
+      {user.role === "ADMIN" && <SetupTabs />}
       <PageHeader
-        title={user.pa ? `Reception for ${user.pa.officerName}` : "Reception desk"}
-        description={`${fmtLongDate(new Date(), tz)}. ${user.pa ? "As the PA you check in this officer’s visitors and register walk-ins." : "Scan QR tokens, check visitors in, register walk-ins."}`}
+        title={user.pa ? `Desk for ${user.pa.officerName}` : "Reception desk"}
+        description={`${fmtLongDate(new Date(), tz)}. Scan the QR slip when someone arrives, or add a walk-in.`}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -51,17 +53,14 @@ export default async function Reception({ searchParams }: { searchParams: Promis
       </div>
 
       <Stats>
-        <Stat label="Expected" value={c(["BOOKED"])} />
-        <Stat label="Checked-in" value={c(["CHECKED_IN"])} />
-        <Stat label="Waiting" value={c(["WAITING"])} tone="in" />
-        <Stat label="In meeting" value={c(["IN_PROGRESS"])} />
-        <Stat label="Completed" value={c(["COMPLETED"])} />
+        <Stat label="Yet to arrive" value={c(["BOOKED"])} />
+        <Stat label="Waiting" value={c(["CHECKED_IN", "WAITING"])} tone="in" />
+        <Stat label="Done" value={c(["COMPLETED"])} />
       </Stats>
 
       <Card>
         <CardHeader
-          title="Today's queue"
-          description="Updates every 15 seconds"
+          title="Today's visitors"
           action={scope ? undefined : <FilterSelect name="officer" value={officer ?? ""} all="All officers" options={officers.map((o) => ({ value: o.id, label: o.user.name }))} />}
         />
         <AppointmentTable rows={rows} tz={tz} role={user.pa ? "RECEPTIONIST" : user.role} showOfficer={!scope} empty="No appointments today" />

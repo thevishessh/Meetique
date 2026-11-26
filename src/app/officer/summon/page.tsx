@@ -8,7 +8,7 @@ import { Card, CardHeader, Empty, PageHeader, StatusBadge } from "@/components/u
 import { SummonForm, type Person } from "./summon-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Call immediate meeting" };
+export const metadata = { title: "Call someone" };
 
 /** Designated officers (canSummon) call anyone in the organization for a meeting right now */
 export default async function SummonPage() {
@@ -42,10 +42,10 @@ export default async function SummonPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={15} />
-      <PageHeader title="Call an immediate meeting" description="Pick one or more people. They get an urgent alert on their screen and phone and must acknowledge it. Working hours and slot rules don't apply." />
+      <PageHeader title="Call someone" description="Choose the person, write why, and press Call. They get an urgent alert on their phone." />
       <SummonForm people={list} defaultDuration={me.slotDurationMin} today={todayIn(tz)} location={me.location} />
       <Card>
-        <CardHeader title="Meetings you called" description="Live: see who has acknowledged" />
+        <CardHeader title="People you called" description="See who is on the way" />
         {recent.length ? (
           <ul className="divide-y divide-rule">
             {recent.map((a) => (

@@ -4,7 +4,7 @@ import { AvailabilityEditor } from "@/components/availability-editor";
 import { PageHeader } from "@/components/ui";
 import Link from "next/link";
 
-export const metadata = { title: "My availability" };
+export const metadata = { title: "My timings" };
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +14,8 @@ export default async function OfficerAvailability() {
   return (
     <div>
       <PageHeader
-        title="My availability"
-        description={<>Working days, hours, breaks, slot length and holidays. <Link href={`/o/${user.org.slug}/${officer.id}`} target="_blank" className="text-ink hover:underline">View my booking page ↗</Link></>}
+        title="My timings"
+        description={<>When people can book you, and days you are away. <Link href={`/o/${user.org.slug}/${officer.id}`} target="_blank" className="text-ink hover:underline">View my booking page ↗</Link></>}
       />
       <AvailabilityEditor officerId={officer.id} hours={hours} settings={settings} blocks={blocks} timezone={user.org.timezone} />
     </div>

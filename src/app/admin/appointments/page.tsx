@@ -7,7 +7,7 @@ import { DateNav, FilterSelect } from "@/components/date-nav";
 import { Card, PageHeader } from "@/components/ui";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
 
-export const metadata = { title: "Appointments" };
+export const metadata = { title: "All meetings" };
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function AdminAppointments({ searchParams }: { searchParams
 
   return (
     <div>
-      <PageHeader title="Appointments" description={fmtLongDate(start, tz)} />
+      <PageHeader title="All meetings" description={fmtLongDate(start, tz)} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <DateNav date={date} today={today} />
         <FilterSelect name="officer" value={sp.officer ?? ""} all="All officers" options={officers.map((o) => ({ value: o.id, label: o.user.name }))} />

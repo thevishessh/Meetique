@@ -52,7 +52,7 @@ export function AppointmentTable({ rows, tz, role, officerId, showOfficer = true
               {r.kind === "IMMEDIATE" && <Badge tone="rose">Immediate</Badge>}
               <ResponseBadge r={r} />
             </div>
-            {actions.length > 0 && <StatusActions id={r.id} actions={actions} />}
+            {actions.length > 0 && <StatusActions id={r.id} {...mainAndMore(actions)} />}
           </li>
         );
       })}
@@ -96,7 +96,7 @@ export function AppointmentTable({ rows, tz, role, officerId, showOfficer = true
                 </td>
                 {showOfficer && <td className="whitespace-nowrap px-5 py-4 text-ink-2">{r.officer.user.name}</td>}
                 <td className="px-5 py-4"><StatusBadge status={r.status} /></td>
-                <td className="px-5 py-4">{actions.length ? <StatusActions id={r.id} actions={actions} /> : null}</td>
+                <td className="px-5 py-4">{actions.length ? <StatusActions id={r.id} {...mainAndMore(actions)} /> : null}</td>
               </tr>
             );
           })}
@@ -120,3 +120,9 @@ export const apptInclude = {
   tokens: { where: { isActive: true }, take: 1, select: { tokenNumber: true, qrSecret: true } },
   officer: { select: { user: { select: { name: true } } } },
 } as const;
+
+/** One clear next step per row (approve and decline together); the rest go behind "More" */
+function mainAndMore(all: AppointmentStatus[]) {
+  const main = all[0] === "BOOKED" ? all.filter((s) => s === "BOOKED" || s === "DECLINED") : all.slice(0, 1);
+  return { actions: main, more: all.filter((s) => !main.includes(s)) };
+}

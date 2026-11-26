@@ -48,7 +48,7 @@ export function SummonForm({ people, defaultDuration, today, location }: { peopl
 
   return (
     <Card>
-      <CardHeader title="New immediate meeting" description={location ? `Meeting place: ${location}` : undefined} />
+      <CardHeader title="Who do you want to call?" description={location ? `They will come to: ${location}` : undefined} />
       <form
         className="grid gap-5 p-5 lg:grid-cols-2"
         onSubmit={async (e) => {
@@ -81,8 +81,8 @@ export function SummonForm({ people, defaultDuration, today, location }: { peopl
         {msg && <div className="lg:col-span-2"><Alert tone={msg.tone}>{msg.text}</Alert></div>}
 
         <div className="min-w-0">
-          <Field label="Who do you want to meet? (select one or more)">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, designation, department or L Code" />
+          <Field label="Find the person (you can pick more than one)">
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name or office" />
           </Field>
           <ul className="mt-2 max-h-80 divide-y divide-rule overflow-y-auto rounded-lg ring-1 ring-rule">
             {matches.map((p) => {
@@ -133,7 +133,7 @@ export function SummonForm({ people, defaultDuration, today, location }: { peopl
               </div>
             )}
           </div>
-          <Field label="Duration">
+          <Field label="How long?">
             <Select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
               {DURATIONS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
             </Select>
@@ -147,9 +147,9 @@ export function SummonForm({ people, defaultDuration, today, location }: { peopl
               <span className="text-xs">You can still call them; the alert says it's urgent.</span>
             </Alert>
           )}
-          <Field label="Purpose"><Textarea name="purpose" rows={3} required minLength={2} maxLength={300} placeholder="e.g. Urgent: NAAC documentation review" /></Field>
+          <Field label="Why? (they will see this)"><Textarea name="purpose" rows={2} required minLength={2} maxLength={300} placeholder="e.g. Urgent: NAAC documentation review" /></Field>
           <Button size="lg" className="w-full" disabled={sending || !picked.length}>
-            {sending ? "Calling…" : picked.length > 1 ? `Call ${picked.length} people now` : "Call meeting now"}
+            {sending ? "Calling…" : picked.length > 1 ? `Call ${picked.length} people now` : "Call now"}
           </Button>
         </div>
       </form>

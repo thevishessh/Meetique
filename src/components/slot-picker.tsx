@@ -6,8 +6,6 @@ import { cx } from "./ui";
 type Slot = { start: string; end: string; label: string; booked: number; capacity: number; available: boolean; reason?: string };
 type Day = { date: string; timezone: string; status: string; message?: string; durationMin: number; durations: number[]; breaks: { label: string }[]; slots: Slot[] };
 
-const REASON: Record<string, string> = { FULL: "Booked", PAST: "Passed", NOTICE: "Too soon", SAME_DAY: "Closed", DAY_LIMIT: "Day full", NOT_BOOKABLE: "Closed" };
-
 export default function SlotPicker({
   officerId,
   startDate,
@@ -65,9 +63,14 @@ export default function SlotPicker({
     return () => clearInterval(t);
   }, []);
 
-  // Hide slots that have already passed: they only add noise
-  const shown = day?.slots.filter((s) => s.reason !== "PAST") ?? [];
-  const available = shown.filter((s) => s.available).length;
+  // Show only times that can be picked; taken or passed ones are just noise
+  const shown = day?.slots.filter((s) => s.available) ?? [];
+  const hourOf = (s: Slot) => DateTime.fromISO(s.start).setZone(day!.timezone).hour;
+  const groups = [
+    { label: "Morning", slots: shown.filter((s) => hourOf(s) < 12) },
+    { label: "Afternoon", slots: shown.filter((s) => hourOf(s) >= 12 && hourOf(s) < 17) },
+    { label: "Evening", slots: shown.filter((s) => hourOf(s) >= 17) },
+  ].filter((g) => g.slots.length);
 
   const lengths = day?.durations ?? [];
   const fmtLen = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} hour${m > 60 ? "s" : ""}` : `${Math.floor(m / 60)} h ${m % 60} min`);
@@ -75,7 +78,7 @@ export default function SlotPicker({
     <div>
       {onDuration && lengths.length > 1 && (
         <fieldset className="mb-6">
-          <legend className="field-label">Meeting length</legend>
+          <legend className="field-label">How long do you need?</legend>
           <div className="flex flex-wrap gap-2">
             {lengths.map((m) => {
               const active = (duration ?? day?.durationMin) === m;
@@ -98,7 +101,7 @@ export default function SlotPicker({
         </fieldset>
       )}
 
-      <div className="field-label">Day</div>
+      <div className="field-label">Which day?</div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="group" aria-label="Choose a day">
         {dates.map((d) => {
           const dt = DateTime.fromISO(d.date);
@@ -135,40 +138,37 @@ export default function SlotPicker({
         ) : err ? (
           <p role="alert" className="note note--error">{err}</p>
         ) : day && shown.length === 0 ? (
-          <div className="well px-5 py-6 text-sm text-ink-2">{day.message ?? (day.slots.length ? "All of today's times have passed. Pick another day." : "No free times on this day. Pick another day.")}</div>
+          <div className="well px-5 py-6 text-md text-ink-2">{day.message ?? "No free time on this day. Please pick another day."}</div>
         ) : day ? (
           <>
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2 text-sm">
-              <span className="font-semibold text-ink">{DateTime.fromISO(date).toFormat("cccc, d LLLL")}</span>
-              <span className="text-muted">
-                {available} of {shown.length} free{day.breaks.length ? `, break ${day.breaks.map((b) => b.label).join(", ")}` : ""}
-              </span>
+            <div className="mb-1 border-b border-ink pb-2 font-semibold text-ink">
+              {DateTime.fromISO(date).toFormat("cccc, d LLLL")}: tap a time
             </div>
-            {day.message && <p className="mb-3 text-sm text-ink">{day.message}</p>}
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {shown.map((s) => {
-                const selected = value === s.start;
-                return (
-                  <button
-                    key={s.start}
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={!s.available}
-                    onClick={() => onChange(s.start, s.label, date)}
-                    className={cx(
-                      "flex h-14 flex-col items-center justify-center rounded-[10px] border text-sm transition-colors duration-[var(--dur-micro)] disabled:cursor-not-allowed",
-                      selected ? "border-ink bg-ink font-semibold text-paper" : s.available ? "border-rule bg-paper font-semibold text-ink hover:border-accent hover:bg-accent-soft" : "border-rule-2 bg-paper-2 text-muted",
-                    )}
-                  >
-                    <span className="num">{s.label}</span>
-                    <span className={cx("text-xs font-normal", selected ? "text-paper" : s.available ? "text-muted" : "")}>
-                      {!s.available ? REASON[s.reason ?? "FULL"] : s.capacity > 1 ? `${s.capacity - s.booked} of ${s.capacity} left` : `till ${DateTime.fromISO(s.end).setZone(day.timezone).toFormat("h:mm a")}`}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-xs text-muted">Times in {day.timezone}</p>
+            {day.message && <p className="mt-2 text-sm text-ink">{day.message}</p>}
+            {groups.map((g) => (
+              <div key={g.label} className="mt-4">
+                <div className="mb-2 text-sm text-muted">{g.label}</div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {g.slots.map((s) => {
+                    const selected = value === s.start;
+                    return (
+                      <button
+                        key={s.start}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => onChange(s.start, s.label, date)}
+                        className={cx(
+                          "num h-12 rounded-[10px] border text-md font-semibold transition-colors duration-[var(--dur-micro)]",
+                          selected ? "border-ink bg-ink text-paper" : "border-rule bg-paper text-ink hover:border-accent hover:bg-accent-soft",
+                        )}
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </>
         ) : null}
       </div>
