@@ -24,22 +24,22 @@ export const POST = handle(async (req: Request) => {
 
   const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   for (const day of d.days.filter((x) => x.enabled)) {
-    const name = DAY[day.weekday];
     const s = hmToMinutes(day.startTime), e = hmToMinutes(day.endTime);
-    if (e <= s) return fail(422, "VALIDATION", `${name}: the end time (${day.endTime}) must be after the start time (${day.startTime}).`);
-    if (day.breakStart || day.breakEnd) {
-      if (!day.breakStart || !day.breakEnd) return fail(422, "VALIDATION", `${name}: fill in both break times, or clear the break.`);
-      const bs = hmToMinutes(day.breakStart), be = hmToMinutes(day.breakEnd);
-      if (be <= bs || bs < s || be > e) return fail(422, "VALIDATION", `${name}: the break (${day.breakStart} to ${day.breakEnd}) must be inside the working hours (${day.startTime} to ${day.endTime}). Change the break or press "clear".`);
-    }
+    if (e <= s) return fail(422, "VALIDATION", `${DAY[day.weekday]}: the end time (${day.endTime}) must be after the start time (${day.startTime}).`);
   }
+  /** A break only matters when it falls inside the meeting hours; anything else (half filled, outside the hours) is simply dropped */
+  const breakOf = (x: (typeof d.days)[number]) => {
+    if (!x.breakStart || !x.breakEnd) return { breakStart: null, breakEnd: null };
+    const s = hmToMinutes(x.startTime), e = hmToMinutes(x.endTime), bs = hmToMinutes(x.breakStart), be = hmToMinutes(x.breakEnd);
+    return be > bs && bs > s && be < e ? { breakStart: x.breakStart, breakEnd: x.breakEnd } : { breakStart: null, breakEnd: null };
+  };
 
   await prisma.$transaction([
     prisma.workingHour.deleteMany({ where: { officerId: officer.id } }),
     prisma.workingHour.createMany({
       data: d.days
         .filter((x) => x.enabled)
-        .map((x) => ({ officerId: officer.id, weekday: x.weekday, startTime: x.startTime, endTime: x.endTime, breakStart: x.breakStart || null, breakEnd: x.breakEnd || null })),
+        .map((x) => ({ officerId: officer.id, weekday: x.weekday, startTime: x.startTime, endTime: x.endTime, ...breakOf(x) })),
     }),
     ...(d.settings
       ? [prisma.officerProfile.update({ where: { id: officer.id }, data: { ...d.settings, maxPerDay: d.settings.maxPerDay ?? null, maxDurationMin: Math.max(d.settings.maxDurationMin, d.settings.slotDurationMin) } })]

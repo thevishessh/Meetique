@@ -3,25 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./client-api";
 import { Button } from "./ui";
+import { playChime } from "./chime";
 
 type Urgent = { id: string; officer: string; designation: string; location: string | null; when: string; purpose: string | null; response: "ACKNOWLEDGED" | "ON_MY_WAY" | null; status: string };
-
-/** Short two-tone alert sound (Web Audio, no file needed) */
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    [880, 660, 880].forEach((f, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = f;
-      o.connect(g).connect(ctx.destination);
-      g.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.25);
-      o.start(ctx.currentTime + i * 0.25);
-      o.stop(ctx.currentTime + i * 0.25 + 0.2);
-    });
-  } catch {
-    /* browsers may block sound until the user interacts with the page */
-  }
-}
 
 /**
  * Shown on every staff screen. Polls for immediate meetings someone has called this user into,
@@ -37,7 +21,7 @@ export function UrgentAlert() {
       const data = await api<Urgent[]>("/api/me/urgent");
       const fresh = data.filter((d) => !d.response && seen.current && !seen.current.has(d.id));
       if (fresh.length) {
-        beep();
+        playChime(true);
         if (typeof Notification !== "undefined" && Notification.permission === "granted") {
           new Notification("Immediate meeting", { body: `${fresh[0].officer} has called you${fresh[0].location ? `, ${fresh[0].location}` : ""}` });
         }

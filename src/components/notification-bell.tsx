@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "./client-api";
 import { cx } from "./ui";
+import { playChime, unlockSound } from "./chime";
 
 type N = { id: string; title: string; body: string; url: string | null; urgent: boolean; readAt: string | null; createdAt: string };
 
@@ -11,19 +12,33 @@ const ago = (iso: string) => {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
-/** Bell with unread count; polls every 20 s */
+/** Bell with unread count; polls every 20 s and chimes when something new arrives */
 export function NotificationBell() {
   const [data, setData] = useState<{ unread: number; items: N[] }>({ unread: 0, items: [] });
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const newest = useRef<string | null | undefined>(undefined); // undefined = first load, never chime for old ones
   const load = useCallback(async () => {
     try {
-      setData(await api("/api/notifications"));
+      const d = await api<{ unread: number; items: N[] }>("/api/notifications");
+      const top = d.items[0];
+      // Urgent calls have their own louder alarm (UrgentAlert), so only normal ones chime here
+      if (newest.current !== undefined && top && top.id !== newest.current && !top.readAt && !top.urgent) playChime();
+      newest.current = top?.id ?? null;
+      setData(d);
     } catch {
       /* ignore */
     }
   }, []);
   useEffect(() => {
+    unlockSound();
+    // A push arrived while the portal is open: chime now and refresh the bell straight away
+    const onPush = (e: MessageEvent) => {
+      if (e.data?.type !== "push") return;
+      playChime(!!e.data.urgent);
+      void load();
+    };
+    navigator.serviceWorker?.addEventListener("message", onPush);
     void load();
     const t = setInterval(load, 20_000);
     const close = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
@@ -31,6 +46,7 @@ export function NotificationBell() {
     return () => {
       clearInterval(t);
       document.removeEventListener("click", close);
+      navigator.serviceWorker?.removeEventListener("message", onPush);
     };
   }, [load]);
 

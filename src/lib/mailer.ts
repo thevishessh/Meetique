@@ -21,4 +21,9 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
   }
 }
 
-export const emailConfigured = () => !!process.env.RESEND_API_KEY;
+/**
+ * True only when email can reach anyone: a key AND a sender on the campus's own verified domain.
+ * Resend's shared test sender (onboarding@resend.dev) only delivers to the account owner,
+ * so password-reset links would never reach staff; until a domain is set we say "ask the IT admin".
+ */
+export const emailConfigured = () => !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM && !/@resend\.dev>?\s*$/i.test(process.env.EMAIL_FROM.trim());

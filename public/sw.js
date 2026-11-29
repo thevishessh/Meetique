@@ -11,16 +11,22 @@ self.addEventListener("push", (event) => {
   }
   const urgent = !!data.urgent;
   event.waitUntil(
-    self.registration.showNotification(data.title || "CU Meetings", {
-      body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/badge-96.png",
-      tag: data.tag || undefined,
-      renotify: !!data.tag,
-      requireInteraction: urgent, // urgent calls stay on screen until tapped
-      vibrate: urgent ? [400, 150, 400, 150, 400] : [200],
-      data: { url: data.url || "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(data.title || "CU Meetings", {
+        body: data.body || "",
+        icon: "/icon-192.png",
+        badge: "/badge-96.png",
+        // Every alert gets a tag and renotify, so even a repeat rings and vibrates again
+        tag: data.tag || `n-${Date.now()}`,
+        renotify: true,
+        silent: false, // use the phone's notification sound
+        requireInteraction: urgent, // urgent calls stay on screen until tapped
+        vibrate: urgent ? [500, 200, 500, 200, 500, 200, 500] : [250, 100, 250],
+        data: { url: data.url || "/" },
+      }),
+      // If the portal is open, tell it so it plays its own chime (phones often stay quiet for the app on screen)
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage({ type: "push", urgent }))),
+    ]),
   );
 });
 

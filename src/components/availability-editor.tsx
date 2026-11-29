@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "./client-api";
 import { Alert, Badge, Button, Card, CardHeader, Field, Input, Select } from "./ui";
@@ -33,15 +33,59 @@ export function AvailabilityEditor({ officerId, hours, settings, blocks, timezon
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState<{ tone: "green" | "rose"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // What is saved on the server, so we can tell when there are changes that are not saved yet
+  const [savedSnap, setSavedSnap] = useState(() => JSON.stringify({ days, s }));
+  const dirty = JSON.stringify({ days, s }) !== savedSnap;
 
-  const upd = (i: number, patch: Partial<(typeof days)[number]>) => setDays((d) => d.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const upd = (i: number, patch: Partial<(typeof days)[number]>) => {
+    setMsg(null);
+    setDays((d) => d.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  };
+
+  type Day = (typeof days)[number];
+  /** A break counts only when it sits inside the meeting hours; otherwise it is ignored (same rule as the server) */
+  const breakUsed = (d: Day) => !!d.breakStart && !!d.breakEnd && d.breakEnd > d.breakStart && d.breakStart > d.startTime && d.breakEnd < d.endTime;
+  // Break boxes are shown only for days that have a break, or where the officer asks for one
+  const [breakOpen, setBreakOpen] = useState(() => days.map((d) => breakUsed(d)));
+
+  // Only the hours themselves can be wrong; a break never blocks saving
+  const problems = days.map((d) => {
+    if (!d.enabled) return null;
+    if (!d.startTime || !d.endTime) return "Fill in both times.";
+    if (d.endTime <= d.startTime) return "The end time must be after the start time.";
+    return null;
+  });
+  const hasProblem = problems.some(Boolean);
+
+  const copyToAll = (from: Day) => {
+    setMsg(null);
+    setDays((ds) => ds.map((d) => (d.enabled ? { ...d, startTime: from.startTime, endTime: from.endTime, breakStart: from.breakStart, breakEnd: from.breakEnd } : d)));
+    setBreakOpen((b) => b.map((x, j) => (days[j].enabled ? breakUsed(from) : x)));
+  };
+
+  // Warn before closing or reloading the page with unsaved changes
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const save = async () => {
+    if (hasProblem) {
+      setMsg({ tone: "rose", text: "Please fix the times marked in red first." });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
-      await api("/api/availability", { body: { officerId, days, settings: { ...s, maxPerDay: s.maxPerDay || null, maxDurationMin: Math.max(s.maxDurationMin, s.slotDurationMin) } } });
-      setMsg({ tone: "green", text: "Availability saved. New slots are live for visitors." });
+      // Unused breaks are dropped, so what is shown after saving is exactly what was stored
+      const clean = days.map((d) => (breakUsed(d) ? d : { ...d, breakStart: "", breakEnd: "" }));
+      await api("/api/availability", { body: { officerId, days: clean, settings: { ...s, maxPerDay: s.maxPerDay || null, maxDurationMin: Math.max(s.maxDurationMin, s.slotDurationMin) } } });
+      setDays(clean);
+      setBreakOpen(clean.map((d) => breakUsed(d)));
+      setSavedSnap(JSON.stringify({ days: clean, s }));
+      setMsg({ tone: "green", text: "Saved. People can now book these times." });
       router.refresh();
     } catch (e) {
       setMsg({ tone: "rose", text: (e as Error).message });
@@ -56,14 +100,20 @@ export function AvailabilityEditor({ officerId, hours, settings, blocks, timezon
     // Start times on the slot grid (shortest meeting); a buffer is kept after each booked meeting
     const step = s.slotDurationMin;
     const win = (a: number, b: number) => (b - a >= s.slotDurationMin ? Math.floor((b - a - s.slotDurationMin) / step) + 1 : 0);
-    if (d.breakStart && d.breakEnd) return win(m(d.startTime), m(d.breakStart)) + win(m(d.breakEnd), m(d.endTime));
+    if (!d.startTime || !d.endTime || d.endTime <= d.startTime) return 0;
+    if (breakUsed(d)) return win(m(d.startTime), m(d.breakStart)) + win(m(d.breakEnd), m(d.endTime));
     return win(m(d.startTime), m(d.endTime));
   };
+  const firstOn = days.find((d) => d.enabled);
 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Weekly working hours" description={`Times in ${timezone}. Slots are generated automatically from these hours.`} />
+        <CardHeader
+          title="Meeting hours"
+          description="The hours each day when people can book a meeting with you, e.g. 9:00 to 12:00. The rest of the day stays free for your office work."
+          action={firstOn && <button type="button" className="link text-sm" onClick={() => copyToAll(firstOn)}>Use {DAYS[firstOn.weekday - 1]}’s hours for all days</button>}
+        />
         <div className="divide-y divide-rule">
           {days.map((d, i) => (
             <div key={d.weekday} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -79,18 +129,37 @@ export function AvailabilityEditor({ officerId, hours, settings, blocks, timezon
                     <span className="text-muted">to</span>
                     <Input type="time" value={d.endTime} onChange={(e) => upd(i, { endTime: e.target.value })} className="h-9 min-w-0 flex-1 sm:w-32 sm:flex-none" />
                   </div>
-                  <div className="flex w-full items-center gap-2 text-sm sm:w-auto">
-                    <span className="w-10 shrink-0 text-muted sm:w-auto">Break</span>
-                    <Input type="time" value={d.breakStart} onChange={(e) => upd(i, { breakStart: e.target.value })} className="h-9 min-w-0 flex-1 sm:w-32 sm:flex-none" />
-                    <span className="text-muted">to</span>
-                    <Input type="time" value={d.breakEnd} onChange={(e) => upd(i, { breakEnd: e.target.value })} className="h-9 min-w-0 flex-1 sm:w-32 sm:flex-none" />
-                    {(d.breakStart || d.breakEnd) && <button type="button" className="shrink-0 text-xs text-muted underline hover:text-ink" onClick={() => upd(i, { breakStart: "", breakEnd: "" })}>clear</button>}
-                  </div>
-                  <Badge tone="brand">{perDay(d)} start times</Badge>
+                  {breakOpen[i] ? (
+                    <div className="flex w-full items-center gap-2 text-sm sm:w-auto">
+                      <span className="w-10 shrink-0 text-muted sm:w-auto">Break</span>
+                      <Input type="time" value={d.breakStart} onChange={(e) => upd(i, { breakStart: e.target.value })} className="h-9 min-w-0 flex-1 sm:w-32 sm:flex-none" />
+                      <span className="text-muted">to</span>
+                      <Input type="time" value={d.breakEnd} onChange={(e) => upd(i, { breakEnd: e.target.value })} className="h-9 min-w-0 flex-1 sm:w-32 sm:flex-none" />
+                      <button
+                        type="button"
+                        className="shrink-0 text-xs text-muted underline hover:text-ink"
+                        onClick={() => {
+                          upd(i, { breakStart: "", breakEnd: "" });
+                          setBreakOpen((b) => b.map((x, j) => (j === i ? false : x)));
+                        }}
+                      >
+                        no break
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" className="text-xs text-muted underline hover:text-ink" onClick={() => setBreakOpen((b) => b.map((x, j) => (j === i ? true : x)))}>
+                      + add a break
+                    </button>
+                  )}
+                  {d.endTime > d.startTime && <Badge tone="brand">up to {perDay(d)} meetings</Badge>}
+                  {breakOpen[i] && d.breakStart && d.breakEnd && !breakUsed(d) && (
+                    <p className="w-full text-xs text-muted">This break is outside your meeting hours, so it is ignored.</p>
+                  )}
                 </>
               ) : (
                 <span className="text-sm text-muted">Day off</span>
               )}
+              {problems[i] && <p role="alert" className="w-full text-sm text-error">{problems[i]}</p>}
             </div>
           ))}
         </div>
@@ -137,11 +206,21 @@ export function AvailabilityEditor({ officerId, hours, settings, blocks, timezon
             Bookings need my approval
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-rule px-5 py-4">
-          <Button onClick={save} disabled={busy}>{busy ? "Saving…" : "Save availability"}</Button>
-          {msg && <span className={msg.tone === "green" ? "text-sm text-accent-soft-ink" : "text-sm text-error"}>{msg.text}</span>}
-        </div>
       </Card>
+
+      {/* Always-visible save bar: shows as soon as anything changes, so changes are never lost by mistake */}
+      {(dirty || msg) && (
+        <div className="sticky bottom-0 z-[var(--z-sticky-nav)] -mx-4 border-t border-ink bg-paper px-4 py-3 sm:mx-0 sm:rounded-[10px] sm:border sm:px-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={save} disabled={busy || !dirty}>{busy ? "Saving…" : "Save changes"}</Button>
+            {msg ? (
+              <span role="status" className={msg.tone === "green" ? "text-sm font-semibold text-accent-soft-ink" : "text-sm font-semibold text-error"}>{msg.text}</span>
+            ) : (
+              <span className="text-sm text-ink-2">{hasProblem ? "Fix the times marked in red, then save." : "You have changes that are not saved yet."}</span>
+            )}
+          </div>
+        </div>
+      )}
 
       <BlocksCard officerId={officerId} blocks={blocks} timezone={timezone} />
     </div>
